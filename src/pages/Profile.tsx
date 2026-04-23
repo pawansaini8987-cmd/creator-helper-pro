@@ -9,7 +9,8 @@ import {
   Copy, 
   Plus, 
   ChevronRight,
-  FileText
+  FileText,
+  DollarSign
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { formatDate } from '../lib/utils';

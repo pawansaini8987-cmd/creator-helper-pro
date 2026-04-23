@@ -1,6 +1,7 @@
 import React from 'react';
 import { Languages, Bell } from 'lucide-react';
 import { useStore } from '../store/useStore';
+import { cn } from '../lib/utils';
 
 const Header: React.FC = () => {
   const { language, toggleLanguage } = useStore();

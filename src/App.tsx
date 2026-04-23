@@ -13,6 +13,7 @@ import Learn from './pages/Learn';
 import Profile from './pages/Profile';
 import { useStore } from './store/useStore';
 import { motion, AnimatePresence } from 'motion/react';
+import { cn } from './lib/utils';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');

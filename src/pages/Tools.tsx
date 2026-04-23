@@ -12,7 +12,8 @@ import {
   Save,
   RotateCcw,
   Loader2,
-  X
+  X,
+  Zap
 } from 'lucide-react';
 import { geminiService } from '../services/geminiService';
 import { useStore } from '../store/useStore';
