@@ -18,10 +18,17 @@ export interface Note {
   timestamp: number;
 }
 
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  checked: boolean;
+}
+
 export interface AppState {
   favorites: GeneratorResult[];
   notes: Note[];
   language: 'hi' | 'en';
+  checklist: ChecklistItem[];
 }
 
 export type Niche = 'gaming' | 'motivation' | 'tech' | 'facts' | 'vlogs' | 'education' | 'finance' | 'entertainment';

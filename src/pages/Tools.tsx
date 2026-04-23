@@ -13,21 +13,33 @@ import {
   RotateCcw,
   Loader2,
   X,
-  Zap
+  Zap,
+  RefreshCw
 } from 'lucide-react';
 import { geminiService } from '../services/geminiService';
 import { useStore } from '../store/useStore';
 import { GeneratorResult, Niche } from '../types';
 import Markdown from 'react-markdown';
 import { cn } from '../lib/utils';
+import Toast, { ToastType } from '../components/Toast';
 
 const Tools: React.FC = () => {
-  const { language, addFavorite } = useStore();
+  const { language, addFavorite, checklist, toggleChecklistItem, resetChecklist } = useStore();
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [topic, setTopic] = useState('');
   const [niche, setNiche] = useState<Niche>('tech');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  
+  const [toast, setToast] = useState<{ visible: boolean; message: string; type: ToastType }>({
+    visible: false,
+    message: '',
+    type: 'success'
+  });
+
+  const showToast = (message: string, type: ToastType = 'success') => {
+    setToast({ visible: true, message, type });
+  };
 
   const tools = [
     { id: 'titles', title: language === 'hi' ? 'टाइटल जनरेटर' : 'Title Generator', icon: Type, description: language === 'hi' ? '20 वायरल टाइटल्स' : '20 Viral Titles' },
@@ -41,15 +53,6 @@ const Tools: React.FC = () => {
   const niches: Niche[] = ['tech', 'gaming', 'motivation', 'facts', 'vlogs', 'education', 'finance', 'entertainment'];
 
   const [showChecklist, setShowChecklist] = useState(false);
-
-  const checklistItems = [
-    { id: '1', label: language === 'hi' ? 'थंबनेल रेडी है?' : 'Thumbnail ready?' },
-    { id: '2', label: language === 'hi' ? 'कैची टाइटल है?' : 'Good title?' },
-    { id: '3', label: language === 'hi' ? 'डिस्क्रिप्शन लिखा है?' : 'Description added?' },
-    { id: '4', label: language === 'hi' ? 'टैग्स और कीवर्ड्स?' : 'Tags added?' },
-    { id: '5', label: language === 'hi' ? 'कमेंट पिन किया?' : 'Pinned comment?' },
-    { id: '6', label: language === 'hi' ? 'CTA जोड़ा?' : 'CTA added?' },
-  ];
 
   const handleGenerate = async () => {
     if (!topic && activeTool !== 'ideas') return;
@@ -67,7 +70,7 @@ const Tools: React.FC = () => {
       }
       setResult(data);
     } catch (error) {
-      console.error(error);
+      showToast(language === 'hi' ? 'कुछ गलत हुआ!' : 'Something went wrong!', 'error');
     } finally {
       setLoading(false);
     }
@@ -76,7 +79,7 @@ const Tools: React.FC = () => {
   const handleCopy = () => {
     if (result) {
       navigator.clipboard.writeText(result);
-      alert('Copied!');
+      showToast(language === 'hi' ? 'कॉपी कर लिया गया!' : 'Copied successfully!');
     }
   };
 
@@ -90,9 +93,11 @@ const Tools: React.FC = () => {
         timestamp: Date.now()
       };
       addFavorite(fav);
-      alert('Saved to favorites!');
+      showToast(language === 'hi' ? 'फेवरेट्स में सेव हुआ!' : 'Saved to favorites!');
     }
   };
+
+  const checkedCount = checklist.filter(item => item.checked).length;
 
   return (
     <div className="pb-24 px-4 pt-4">
@@ -130,12 +135,22 @@ const Tools: React.FC = () => {
               <div className="flex justify-between items-center relative z-10">
                 <div>
                   <h3 className="font-bold text-lg">{language === 'hi' ? 'अपलोड चेकलिस्ट' : 'Upload Checklist'}</h3>
-                  <p className="text-xs opacity-70 mt-1">{language === 'hi' ? 'क्या आपने सब चेक किया?' : 'Did you check everything?'}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="w-20 h-1 bg-white/20 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-[#FF6B00] transition-all duration-500" 
+                        style={{ width: `${(checkedCount / checklist.length) * 100}%` }} 
+                      />
+                    </div>
+                    <span className="text-[10px] font-bold opacity-70 uppercase tracking-tighter">
+                      {checkedCount}/{checklist.length} DONE
+                    </span>
+                  </div>
                   <button className="mt-5 bg-white/20 backdrop-blur-md px-5 py-2 rounded-full text-[11px] font-bold hover:bg-white/30 transition-colors uppercase tracking-widest">
                     {language === 'hi' ? 'लिस्ट खोलें' : 'Open List'}
                   </button>
                 </div>
-                <CheckCircle2 size={48} className="opacity-20" />
+                <CheckCircle2 size={48} className={cn("transition-all duration-500", checkedCount === checklist.length ? "text-emerald-400 opacity-100" : "opacity-20")} />
               </div>
               {/* Decoration */}
               <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/5 rounded-full blur-2xl" />
@@ -153,28 +168,49 @@ const Tools: React.FC = () => {
                     initial={{ scale: 0.9, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.9, opacity: 0 }}
-                    className="bg-zinc-950 border border-zinc-800 w-full max-w-xs rounded-3xl p-6 shadow-2xl"
+                    className="bg-[#0f0f15] border border-white/10 w-full max-w-xs rounded-3xl p-6 shadow-2xl relative"
                   >
                     <div className="flex justify-between items-center mb-6">
-                      <h3 className="font-bold text-zinc-100">{language === 'hi' ? 'अपलोड चेकलिस्ट' : 'Upload Checklist'}</h3>
+                      <h3 className="font-bold text-zinc-100 tracking-tight">{language === 'hi' ? 'अपलोड चेकलिस्ट' : 'Review Checklist'}</h3>
                       <button onClick={() => setShowChecklist(false)} className="text-zinc-500 hover:text-white transition-colors">
                         <X size={20} />
                       </button>
                     </div>
-                    <div className="space-y-4">
-                      {checklistItems.map(item => (
-                        <div key={item.id} className="flex items-center gap-3">
-                          <input type="checkbox" className="w-5 h-5 rounded-md accent-orange-500 bg-zinc-800 border-zinc-700" />
-                          <span className="text-sm text-zinc-300">{item.label}</span>
-                        </div>
+                    <div className="space-y-3">
+                      {checklist.map(item => (
+                        <button 
+                          key={item.id} 
+                          onClick={() => toggleChecklistItem(item.id)}
+                          className={cn(
+                            "w-full flex items-center gap-3 p-3 rounded-2xl border transition-all text-left",
+                            item.checked ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-100" : "bg-white/5 border-white/5 text-zinc-400"
+                          )}
+                        >
+                          <div className={cn(
+                            "w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all",
+                            item.checked ? "bg-emerald-500 border-emerald-500" : "border-zinc-700"
+                          )}>
+                            {item.checked && <CheckCircle2 size={12} className="text-white" />}
+                          </div>
+                          <span className="text-xs font-medium">{item.label}</span>
+                        </button>
                       ))}
                     </div>
-                    <button 
-                      onClick={() => setShowChecklist(false)}
-                      className="w-full mt-8 bg-orange-500 text-white font-bold py-3 rounded-2xl shadow-lg shadow-orange-500/20 transition-transform active:scale-95"
-                    >
-                       Done
-                    </button>
+                    <div className="flex gap-2 mt-8">
+                       <button 
+                        onClick={() => setShowChecklist(false)}
+                        className="flex-[2] bg-[#FF6B00] text-white font-bold py-3 rounded-2xl shadow-lg shadow-[#FF6B00]/20 transition-transform active:scale-95 text-sm"
+                      >
+                         {language === 'hi' ? 'हो गया' : 'Done'}
+                      </button>
+                      <button 
+                        onClick={() => { if(confirm('Reset all?')) resetChecklist(); }}
+                        className="flex-1 bg-white/5 text-zinc-500 hover:text-zinc-300 font-bold py-3 rounded-2xl transition-transform active:scale-95 text-sm flex items-center justify-center"
+                        title="Reset"
+                      >
+                        <RotateCcw size={18} />
+                      </button>
+                    </div>
                   </motion.div>
                 </motion.div>
               )}
@@ -272,6 +308,13 @@ const Tools: React.FC = () => {
           </motion.div>
         )}
       </div>
+
+      <Toast 
+        isVisible={toast.visible} 
+        message={toast.message} 
+        type={toast.type} 
+        onClose={() => setToast({ ...toast, visible: false })} 
+      />
     </div>
   );
 };
